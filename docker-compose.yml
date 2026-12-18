@@ -20,6 +20,7 @@ services:
   target_db:
     image: postgresai/extended-postgres:16
     container_name: querylens_target_db
+    command: ["postgres"]
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${TARGET_DB_USER:-tpch_admin}
