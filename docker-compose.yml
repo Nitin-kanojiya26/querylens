@@ -1,0 +1,40 @@
+services:
+  app_db:
+    image: postgres:16-alpine
+    container_name: querylens_app_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${APP_DB_USER:-querylens}
+      POSTGRES_PASSWORD: ${APP_DB_PASSWORD:-querylens_app_pass}
+      POSTGRES_DB: ${APP_DB_NAME:-querylens_app}
+    ports:
+      - "${APP_DB_PORT:-5432}:5432"
+    volumes:
+      - app_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${APP_DB_USER:-querylens} -d ${APP_DB_NAME:-querylens_app}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  target_db:
+    image: postgresai/extended-postgres:16
+    container_name: querylens_target_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${TARGET_DB_USER:-tpch_admin}
+      POSTGRES_PASSWORD: ${TARGET_DB_PASSWORD:-tpch_admin_pass}
+      POSTGRES_DB: ${TARGET_DB_NAME:-tpch}
+    ports:
+      - "${TARGET_DB_PORT:-5433}:5432"
+    volumes:
+      - target_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${TARGET_DB_USER:-tpch_admin} -d ${TARGET_DB_NAME:-tpch}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  app_db_data:
+  target_db_data:
