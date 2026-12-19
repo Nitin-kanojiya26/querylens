@@ -1,0 +1,130 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         Role     @default(USER)
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  connections  DbConnection[]
+  queryHistory QueryHistory[]
+
+  @@map("users")
+}
+
+model DbConnection {
+  id                String   @id @default(cuid())
+  userId            String   @map("user_id")
+  name              String
+  host              String
+  port              Int      @default(5432)
+  database          String
+  username          String
+  encryptedPassword String   @map("encrypted_password")
+  ssl               Boolean  @default(false)
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  queryHistory QueryHistory[]
+
+  @@map("db_connections")
+}
+
+model QueryHistory {
+  id              String   @id @default(cuid())
+  userId          String   @map("user_id")
+  connectionId    String   @map("connection_id")
+  sqlText         String   @map("sql_text")
+  executionTimeMs Float?   @map("execution_time_ms")
+  status          String   @default("success")
+  errorMessage    String?  @map("error_message")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  user                 User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  connection           DbConnection          @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  executionPlan        ExecutionPlan?
+  predictions          Prediction[]
+  indexRecommendations IndexRecommendation[]
+
+  @@index([userId, createdAt])
+  @@index([connectionId, createdAt])
+  @@map("query_history")
+}
+
+model ExecutionPlan {
+  id             String   @id @default(cuid())
+  queryId        String   @unique @map("query_id")
+  planJson       Json     @map("plan_json")
+  totalCost      Float    @map("total_cost")
+  planRows       Float    @map("plan_rows")
+  actualTimeMs   Float    @map("actual_time_ms")
+  detectedIssues Json?    @map("detected_issues")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  query QueryHistory @relation(fields: [queryId], references: [id], onDelete: Cascade)
+
+  @@map("execution_plans")
+}
+
+model Prediction {
+  id              String   @id @default(cuid())
+  queryId         String   @map("query_id")
+  modelVersionId  String?  @map("model_version_id")
+  predictedTimeMs Float    @map("predicted_time_ms")
+  actualTimeMs    Float?   @map("actual_time_ms")
+  anomalyScore    Float?   @map("anomaly_score")
+  isAnomaly       Boolean  @default(false) @map("is_anomaly")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  query        QueryHistory  @relation(fields: [queryId], references: [id], onDelete: Cascade)
+  modelVersion ModelVersion? @relation(fields: [modelVersionId], references: [id], onDelete: SetNull)
+
+  @@index([queryId])
+  @@map("predictions")
+}
+
+model IndexRecommendation {
+  id             String   @id @default(cuid())
+  queryId        String   @map("query_id")
+  tableName      String   @map("table_name")
+  columns        String[]
+  createIndexSql String   @map("create_index_sql")
+  costBefore     Float    @map("cost_before")
+  costAfter      Float    @map("cost_after")
+  improvementPct Float    @map("improvement_pct")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  query QueryHistory @relation(fields: [queryId], references: [id], onDelete: Cascade)
+
+  @@index([queryId])
+  @@map("index_recommendations")
+}
+
+model ModelVersion {
+  id        String   @id @default(cuid())
+  name      String
+  modelType String   @map("model_type")
+  filePath  String   @map("file_path")
+  metrics   Json
+  isActive  Boolean  @default(false) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  predictions Prediction[]
+
+  @@map("model_versions")
+}
