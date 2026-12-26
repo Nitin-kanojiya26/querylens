@@ -3,7 +3,8 @@ import { AuthRequest , requireAuth } from "../middleware/auth";
 import { prisma } from "../lib/prisma";
 import { encrypt , decrypt } from "../lib/crypto";
 import  pg  from 'pg';
-const router = Router();
+
+export const router = Router();
 
 router.use(requireAuth);
 
@@ -25,7 +26,7 @@ router.get('/', async(req : AuthRequest, res : Response)=>{
         select: publicConnectionSelect,
         orderBy : { createdAt : 'desc'},
     });
-    res.json({conn});
+    res.json({ connections: conn });
 });
 
 router.post('/', async (req: AuthRequest, res: Response) => {
@@ -107,3 +108,5 @@ router.delete('/:id', async (req: AuthRequest, res: Response) => {
   await prisma.dbConnection.delete({ where: { id } });
   res.json({ deleted: true });
 });
+
+export { router as connectionsRouter };

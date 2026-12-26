@@ -3,7 +3,7 @@ const Algo='aes-256-gcm';
 
 function getKey() : Buffer{
     const secret = process.env.ENCRYPTION_KEY || 'hell No';
-    return crypto.createHash('sha-256').update(secret).digest();
+    return crypto.createHash('sha256').update(secret).digest();
 }
 
 export function encrypt(plainText: string): string {
